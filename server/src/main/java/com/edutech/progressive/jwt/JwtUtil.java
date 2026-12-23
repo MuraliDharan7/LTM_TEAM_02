@@ -7,6 +7,7 @@ import java.util.Map;
 
 import javax.crypto.SecretKey;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
@@ -17,26 +18,24 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 
 @Component
 public class JwtUtil {
 
-    private final UserRepository userRepository;
+    @Autowired
+    private UserRepository userRepository;
 
     private static final String SECRET_KEY =
-            "secretKey000000000000000000000000000000";
+            "secretKey000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
 
     private static final long EXPIRATION_TIME =
             1000L * 60 * 60 * 10;
 
-    public JwtUtil(UserRepository userRepository) {
-        this.userRepository = userRepository;
-    }
-
     private SecretKey getSigningKey() {
         return Keys.hmacShaKeyFor(
-                SECRET_KEY.getBytes(StandardCharsets.UTF_8)
+                Decoders.BASE64.decode(SECRET_KEY)
         );
     }
 
@@ -66,7 +65,7 @@ public class JwtUtil {
                 )
                 .signWith(
                         getSigningKey(),
-                        SignatureAlgorithm.HS256
+                        SignatureAlgorithm.HS512
                 )
                 .compact();
     }
@@ -115,15 +114,10 @@ public class JwtUtil {
             return false;
         }
 
-        try {
-            String username = extractUsername(token);
+        String username = extractUsername(token);
 
-            return username != null
-                    && username.equals(userDetails.getUsername())
-                    && !isTokenExpired(token);
-
-        } catch (JwtException | IllegalArgumentException e) {
-            return false;
-        }
+        return username != null
+                && username.equals(userDetails.getUsername())
+                && !isTokenExpired(token);
     }
 }
